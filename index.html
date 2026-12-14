@@ -6,6 +6,7 @@
 <title>العماد للتخليص الجمركي | منظومة السائقين وكشوفات العبارات</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2314B8A6'/%3E%3Cstop offset='50%25' stop-color='%230EA5E9'/%3E%3Cstop offset='100%25' stop-color='%238B5CF6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M16 36l4-12h24l4 12H16zm8-16h16v4H24v-4zm-10 20h36l-4 8H18l-4-8z' fill='%23ffffff'/%3E%3Cpath d='M12 50c4 2 8 2 12 0s8-2 12 0 8 2 12 0' stroke='%23FEF3C7' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
 :root{
   --primary:#14B8A6;
@@ -84,12 +85,12 @@ header .ghost:hover{background:rgba(255,255,255,.28);color:#fff}
 .salawat-tag{font-size:15px;font-weight:800;color:var(--salawat);display:inline-flex;align-items:center;gap:6px}
 header .salawat-tag{color:#FEF3C7;background:rgba(0,0,0,.16);padding:4px 12px;border-radius:999px;font-size:14px}
 .salawat-bar{
-  text-align:center;padding:8px 16px;margin:0 auto 16px;max-width:1220px;
+  text-align:center;padding:8px 16px;margin:0 auto 16px;max-width:1340px;
   background:linear-gradient(90deg,var(--primary-soft),var(--amber-soft),var(--secondary-soft));
   border:1px solid color-mix(in srgb,var(--primary) 25%,var(--line));
   border-radius:14px;box-shadow:var(--shadow);
 }
-main{max-width:1220px;margin:0 auto;padding:20px 18px 44px}
+main{max-width:1340px;margin:0 auto;padding:20px 18px 44px}
 
 @keyframes fadeSlideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 @keyframes gradientShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
@@ -112,7 +113,7 @@ button{
   box-shadow:0 4px 14px rgba(20,184,166,.26);
   transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .22s ease,opacity .2s ease;
 }
-button:not(.ghost):not(.danger)::after{
+button:not(.ghost):not(.danger):not(.amber):not(.good-btn)::after{
   content:"";position:absolute;top:0;left:-120%;width:70%;height:100%;
   background:linear-gradient(120deg,transparent,rgba(255,255,255,.35),transparent);
   transform:skewX(-22deg);transition:left .55s ease;
@@ -124,6 +125,7 @@ button.ghost{background:var(--panel);color:var(--ink);border:1.5px solid var(--l
 button.ghost:hover:not(:disabled){border-color:var(--primary);color:var(--primary);box-shadow:0 4px 12px rgba(20,184,166,.12)}
 button.danger{background:linear-gradient(135deg,#F43F5E,#EF4444);color:#fff;box-shadow:0 4px 12px rgba(239,68,68,.25)}
 button.amber{background:linear-gradient(135deg,#F59E0B,#D97706);color:#fff;box-shadow:0 4px 12px rgba(245,158,11,.25)}
+button.good-btn{background:linear-gradient(135deg,#10B981,#059669);color:#fff;box-shadow:0 4px 12px rgba(16,185,129,.25)}
 button:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
 
 input,select{
@@ -201,17 +203,24 @@ html[data-theme=dark] .badge.booked{color:#34D399}
 .badge.unbooked{background:rgba(245,158,11,.15);color:#D97706;border:1px solid rgba(245,158,11,.35)}
 html[data-theme=dark] .badge.unbooked{color:#FBBF24}
 
-/* Table */
+/* Table & Clear Data Styling */
 .search-wrap{flex:2;min-width:210px;transition:flex .3s ease}
 .search-wrap:focus-within{flex:2.6}
 .tbl{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
-table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}
-th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start}
-th{background:var(--surface);color:var(--muted);font-weight:800;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14.5px;white-space:nowrap}
+th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
+th{background:var(--surface);color:var(--muted);font-weight:800;font-size:13.5px}
 tbody tr{transition:background-color .18s ease}
 tbody tr:hover{background:var(--primary-soft)}
 tbody tr.row-sel{background:color-mix(in srgb,var(--primary) 18%,transparent)}
-td button{padding:4px 10px;font-size:12.5px;border-radius:8px}
+tbody tr.row-editing{background:rgba(59,130,246,.14)}
+td button{padding:5px 10px;font-size:12.5px;border-radius:8px}
+
+.cell-plate{font-weight:800;color:var(--primary);letter-spacing:.3px}
+.cell-phone{direction:ltr;unicode-bidi:embed;font-weight:800;font-family:monospace, "Cairo", sans-serif;font-size:14px}
+.cell-cargo{font-weight:800;color:#EF4444}
+html[data-theme=dark] .cell-cargo{color:#FB7185}
+.inline-in{padding:6px 8px;font-size:13.5px;border-radius:8px;min-width:85px;background:var(--panel);border:1.5px solid var(--primary)}
 
 /* Sub-tabs inside Manifests */
 .sub-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
@@ -266,6 +275,18 @@ dialog::backdrop{background:rgba(15,23,42,.65);backdrop-filter:blur(4px)}
 #lbBar{position:absolute;top:12px;inset-inline:0;margin:auto;width:fit-content;display:flex;gap:8px;background:var(--panel);padding:8px 12px;border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow-lg);z-index:2}
 #lbBar button{padding:6px 12px}
 
+/* تنسيقات الطباعة الرسمية */
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body { background: #fff !important; color: #000 !important; }
+  header, .salawat-bar, .nav-tabs, .sub-pills, .day-bar, .row, .no-print, #toast { display: none !important; }
+  .card { box-shadow: none !important; border: none !important; padding: 0 !important; background: #fff !important; }
+  .tbl { border: none !important; overflow: visible !important; }
+  table { border: 1.5px solid #000 !important; font-size: 10pt !important; }
+  th { background: #FF7474 !important; color: #000 !important; border: 1px solid #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  td { border: 1px solid #000 !important; color: #000 !important; }
+}
+
 @media(max-width:760px){
   .review,.fields{grid-template-columns:1fr}
   header{padding:11px 14px;gap:8px}
@@ -280,8 +301,6 @@ dialog::backdrop{background:rgba(15,23,42,.65);backdrop-filter:blur(4px)}
   <h1>العماد للتخليص الجمركي — إدارة السائقين والعبارات</h1>
   <span class="salawat-tag">اللهم صلِ على محمد</span>
   <span class="who hidden" id="who"></span>
-  <button class="ghost hidden" id="downloadXlsxBtn">📥 تنزيل Excel</button>
-  <button class="ghost hidden" id="switchBtn"></button>
   <button class="ghost" id="themeBtn" aria-label="تبديل الوضع">🌙</button>
   <button class="ghost hidden" id="logoutBtn">تسجيل خروج</button>
 </header>
@@ -331,12 +350,12 @@ dialog::backdrop{background:rgba(15,23,42,.65);backdrop-filter:blur(4px)}
 <section id="manifests" class="hidden view-anim">
   <div class="sub-pills">
     <button class="pill on" data-sub="mCreate">➕ إنشاء كشف عبارة</button>
-    <button class="pill" data-sub="mView">🖼️ كشوفات العبارات (صورة للتحميل)</button>
+    <button class="pill" data-sub="mView">🖼️ الكشوفات</button>
     <button class="pill" data-sub="mDrivers">🔍 البحث في السواقين وتسجيل الأيام</button>
     <button type="button" class="ghost" id="mInstantRefreshBtn" style="margin-inline-start:auto">🔄 تحديث فوري</button>
   </div>
 
-  <!-- 1) إنشاء كشف عبارة (محمي بباسورد 369369 لغير الأدمن) -->
+  <!-- 1) إنشاء كشف عبارة (معاينة واعتماد فقط ثم الانتقال التلقائي للكشوفات) -->
   <div id="mCreate">
     <div id="mLockCard" class="card lock-box">
       <div style="font-size:38px;margin-bottom:8px">🔒</div>
@@ -395,7 +414,6 @@ dialog::backdrop{background:rgba(15,23,42,.65);backdrop-filter:blur(4px)}
             <option value="unbooked">غير محجوز فقط</option>
             <option value="booked">محجوز مسبقاً فقط</option>
           </select>
-          <button type="button" class="ghost" id="mRefreshDriversBtn">تحديث</button>
         </div>
       </div>
 
@@ -422,17 +440,16 @@ dialog::backdrop{background:rgba(15,23,42,.65);backdrop-filter:blur(4px)}
 
       <div class="row" style="justify-content:space-between">
         <button type="button" class="ghost" id="mClearSelBtn">إلغاء تحديد الكل</button>
-        <button type="button" id="mPreviewSendBtn">معاينة واعتماد الكشف وإرساله للإكسيل</button>
+        <button type="button" id="mPreviewSendBtn">👁️ معاينة واعتماد الكشف</button>
       </div>
     </div>
   </div>
 
-  <!-- 2) البحث عن كشوفات العبارات وعرضها كصورة للتحميل والتكبير -->
+  <!-- 2) الكشوفات (عرض الكشوفات وتحميلها كصورة أو ملف Excel مطابق للقالب) -->
   <div id="mView" class="hidden">
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:12px">
-        <h3 style="margin:0">🖼️ كشوفات العبارات حسب اليوم</h3>
-        <button class="ghost" id="mReloadManifestsBtn">تحديث الكشوفات</button>
+        <h3 style="margin:0">🖼️ الكشوفات حسب اليوم (تحميل صورة أو Excel)</h3>
       </div>
       <div class="day-bar" id="mViewDayPills">
         <button type="button" class="day-btn on" data-vday="today">كشوفات اليوم</button>
@@ -448,22 +465,22 @@ dialog::backdrop{background:rgba(15,23,42,.65);backdrop-filter:blur(4px)}
     </div>
   </div>
 
-  <!-- 3) البحث عن سواق أو عرض تسجيل اليوم (محجوز / غير محجوز) -->
+  <!-- 3) البحث عن سواق وكشف تسجيل الأيام (مع التعديل والحذف للحوفي والأدمن) -->
   <div id="mDrivers" class="hidden">
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:12px">
         <h3 style="margin:0">🔍 البحث في السائقين وكشف تسجيل الأيام</h3>
-        <button class="ghost" id="mReloadDriversTabBtn">تحديث السجلات</button>
+        <button type="button" class="ghost no-print" onclick="window.print()">🖨️ طباعة الكشف</button>
       </div>
-      <div class="day-bar" id="dDayPills">
+      <div class="day-bar no-print" id="dDayPills">
         <button type="button" class="day-btn on" data-dday="today">تسجيل اليوم</button>
         <button type="button" class="day-btn" data-dday="yesterday">تسجيل أمس</button>
         <button type="button" class="day-btn" data-dday="tomorrow">تسجيل غداً</button>
         <button type="button" class="day-btn" data-dday="all">كل الأيام</button>
         <input type="date" id="dDateCustom" style="width:auto;padding:6px 10px">
       </div>
-      <div class="row" style="margin-bottom:14px">
-        <div class="search-wrap"><input id="dSearch" placeholder="ابحث باسم السائق، الشركة، الفاتورة، الرخصة، أو العبارة…"></div>
+      <div class="row no-print" style="margin-bottom:14px">
+        <div class="search-wrap"><input id="dSearch" placeholder="ابحث باسم السائق، الشركة، الفاتورة، الرخصة، التليفون، أو العبارة…"></div>
         <select id="dCoFilter" style="flex:1;min-width:150px"><option value="">كل الشركات</option></select>
         <select id="dBookFilter" style="flex:1;min-width:160px">
           <option value="">كل الحالات</option>
@@ -486,6 +503,7 @@ dialog::backdrop{background:rgba(15,23,42,.65);backdrop-filter:blur(4px)}
               <th>ر م</th>
               <th>التليفون</th>
               <th>الحمولة</th>
+              <th id="dActionsTh" class="hidden no-print">إجراءات</th>
             </tr>
           </thead>
           <tbody id="dTableBody"></tbody>
@@ -520,20 +538,20 @@ dialog::backdrop{background:rgba(15,23,42,.65);backdrop-filter:blur(4px)}
     <div class="row" style="margin-bottom:14px">
       <div class="search-wrap"><input id="q" placeholder="بحث بالاسم أو الفاتورة أو الرخصة…"></div>
       <select id="coF" style="flex:1;min-width:160px"><option value="">كل الشركات</option></select>
-      <button class="ghost" id="reloadBtn">تحديث</button>
+      <button class="ghost" id="reloadBtn">🔄 تحديث فوري</button>
     </div>
     <div class="tbl"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
   </div>
 </section>
 </main>
 
-<!-- نافذة معاينة وتأكيد الكشف قبل الإرسال -->
+<!-- نافذة معاينة وتأكيد الكشف قبل الاعتماد -->
 <dialog id="mConfirmDlg">
-  <h3 style="margin-top:0">تأكيد إرسال كشف العبارة</h3>
+  <h3 style="margin-top:0">معاينة واعتماد كشف العبارة</h3>
   <div id="mConfirmSummary" style="background:var(--surface);padding:14px;border-radius:12px;margin-bottom:14px;line-height:1.8"></div>
   <div class="row" style="justify-content:flex-end">
     <button class="ghost" id="mConfirmCancel">مراجعة وتعديل</button>
-    <button id="mConfirmSend">تأكيد نهائي وإرسال</button>
+    <button id="mConfirmSend">اعتماد الكشف والانتقال للكشوفات</button>
   </div>
 </dialog>
 
@@ -561,7 +579,7 @@ dialog::backdrop{background:rgba(15,23,42,.65);backdrop-filter:blur(4px)}
 // ====== رابط Google Apps Script ======
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbySlymLuERhd6VvR3B3fSSWb9S_ADh1mYzqTzJAUN9WoXhPQL2FslKLDpgl5dz2hj6z/exec";
 const MANIFEST_PASSCODE = "369369";
-const LOCK_TIMEOUT_MS = 5 * 60 * 1000; // 5 دقائق
+const LOCK_TIMEOUT_MS = 5 * 60 * 1000;
 
 const FIELDS = [
   ["company","الشركة"],["invoice_number","رقم الفاتورة"],["full_name","الاسم"],["destination","الوجهة"],
@@ -569,6 +587,7 @@ const FIELDS = [
 ];
 const $ = id => document.getElementById(id);
 let files = [], records = [], manifests = [], editing = null;
+let inlineEditingId = null;
 let selectedIds = new Set();
 let mUnlocked = false, mPassUsed = "", mLockTimer = null;
 let mRegDayMode = "today", mViewDayMode = "today", dDayMode = "today";
@@ -605,6 +624,13 @@ async function busy(btn,label,fn){
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
+function canManageDrivers(){
+  const s=store.get("session");
+  if(!s)return false;
+  const u=String(s.username||"").trim().toLowerCase();
+  return s.role==="owner"||s.role==="admin"||u==="elhofy"||u==="admin";
+}
+
 function userBadge(session){
   if(!session)return "";
   const u=String(session.username||"").trim().toLowerCase();
@@ -635,6 +661,8 @@ function normalizeIsoDate(v){
   const s=String(v).trim();
   const m=s.match(/(\d{4})-(\d{2})-(\d{2})/);
   if(m)return `${m[1]}-${m[2]}-${m[3]}`;
+  const shortM=s.match(/^(\d{1,2})[-/](\d{1,2})$/);
+  if(shortM)return `${new Date().getFullYear()}-${shortM[2].padStart(2,"0")}-${shortM[1].padStart(2,"0")}`;
   const d=new Date(s);
   if(!isNaN(d))return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
   return "";
@@ -676,7 +704,6 @@ function show(view){
   document.body.classList.toggle("is-login",view==="login");
   const s=store.get("session");
   $("logoutBtn").classList.toggle("hidden",!s);
-  $("downloadXlsxBtn").classList.toggle("hidden",!s);
   $("mainNav").classList.toggle("hidden",!s);
   const badge=userBadge(s);
   $("who").textContent=badge;
@@ -718,21 +745,6 @@ $("logoutBtn").onclick=()=>{
   resetEmployee();
   show("login");
 };
-$("downloadXlsxBtn").onclick=()=>busy($("downloadXlsxBtn"),"جارِ تجهيز الإكسيل",async()=>{
-  const d=await api({action:"exportXlsx"});
-  if(!d.base64)throw new Error("تعذر استلام بيانات ملف الإكسيل");
-  const bin=atob(d.base64),arr=new Uint8Array(bin.length);
-  for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
-  const blob=new Blob([arr],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);
-  a.download=d.fileName||"العماد_للتخليص_الجمركي.xlsx";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-  toast("تم تنزيل ملف Excel بنجاح","ok");
-});
 
 // ---------- تحميل البيانات المشتركة (السجلات + الكشوفات) ----------
 async function loadAllData(animateKpi=false){
@@ -860,7 +872,9 @@ document.querySelectorAll(".pill").forEach(p=>{
   };
 });
 
+// زر التحديث الفوري الموحد
 $("mInstantRefreshBtn").onclick=()=>busy($("mInstantRefreshBtn"),"جارِ التحديث",async()=>{
+  inlineEditingId=null;
   await loadAllData(false);
   toast("تم التحديث الفوري من الشيت مباشرة","ok");
 });
@@ -927,14 +941,14 @@ function renderManifestBuilder(){
     return `<tr class="${checked?"row-sel":""}">
       <td><input type="checkbox" class="m-chk" data-id="${esc(rid)}" ${checked?"checked":""}></td>
       <td>${esc(toDDMM(r.created_at))}</td>
-      <td>${esc(r.company)}</td>
+      <td><b>${esc(r.company)}</b></td>
       <td>${esc(r.destination)}</td>
       <td>${esc(r.invoice_number)}</td>
       <td><b>${esc(r.full_name)}</b></td>
-      <td>${esc(r.transport_license)}</td>
-      <td>${esc(r.trailer_license)}</td>
-      <td>${esc(r.phone)}</td>
-      <td>${esc(r.cargo)}</td>
+      <td class="cell-plate">${esc(r.transport_license)}</td>
+      <td class="cell-plate">${esc(r.trailer_license)}</td>
+      <td class="cell-phone">${esc(r.phone)}</td>
+      <td class="cell-cargo">${esc(r.cargo)}</td>
       <td>${statusHtml}</td>
     </tr>`;
   }).join("") || `<tr><td colspan="11">لا يوجد سائقون مطابقون لهذا الفلتر</td></tr>`;
@@ -945,7 +959,6 @@ function renderManifestBuilder(){
 $("mBuildSearch").oninput=renderManifestBuilder;
 $("mBuildCo").onchange=renderManifestBuilder;
 $("mBuildStatus").onchange=renderManifestBuilder;
-$("mRefreshDriversBtn").onclick=()=>loadAllData(false);
 $("mClearSelBtn").onclick=()=>{selectedIds.clear();$("mCheckAll").checked=false;renderManifestBuilder()};
 
 $("mBuildBody").onchange=e=>{
@@ -966,7 +979,7 @@ $("mCheckAll").onchange=e=>{
   $("mSelectedCount").textContent=`المختار: ${selectedIds.size} سائق`;
 };
 
-// معاينة وتأكيد الكشف
+// معاينة واعتماد الكشف ثم الانتقال التلقائي إلى تبويب الكشوفات
 $("mPreviewSendBtn").onclick=()=>{
   const ferry=getChosenFerry();
   const targetIso=$("mTargetDate").value||isoDateOffset(0);
@@ -978,17 +991,17 @@ $("mPreviewSendBtn").onclick=()=>{
   const alreadyBooked=chosen.filter(r=>String(r.ferry_name||"").trim());
   $("mConfirmSummary").innerHTML=`
     <div><b>🚢 العبارة:</b> ${esc(ferry)}</div>
-    <div><b>📅 تاريخ الكشف (تبويب الإكسيل):</b> ${esc(ddmm)} (${esc(targetIso)})</div>
+    <div><b>📅 تاريخ الكشف:</b> ${esc(ddmm)} (${esc(targetIso)})</div>
     <div><b>👥 عدد السائقين المختارين:</b> ${chosen.length} سائق</div>
     ${alreadyBooked.length?`<div style="color:var(--bad);font-weight:700;margin-top:6px">⚠️ تنبيه: يوجد ${alreadyBooked.length} سائق محجوز مسبقاً على عبارة أخرى.</div>`:""}
     <div style="margin-top:8px;max-height:180px;overflow:auto;border-top:1px solid var(--line);padding-top:8px">
-      ${chosen.map((r,i)=>`<div>${i+1}. <b>${esc(r.full_name)}</b> — ${esc(r.company||"-")} (${esc(r.destination||"-")})</div>`).join("")}
+      ${chosen.map((r,i)=>`<div>${i+1}. <b>${esc(r.full_name)}</b> — ${esc(r.company||"-")} (${esc(r.destination||"-")}) | ر ن: <b>${esc(r.transport_license||"-")}</b></div>`).join("")}
     </div>
   `;
   $("mConfirmDlg").showModal();
 };
 $("mConfirmCancel").onclick=()=>$("mConfirmDlg").close();
-$("mConfirmSend").onclick=e=>busy(e.target,"جارِ اعتماد الكشف",async()=>{
+$("mConfirmSend").onclick=e=>busy(e.target,"جارِ الاعتماد",async()=>{
   const s=store.get("session")||{};
   const ferry=getChosenFerry();
   const targetIso=$("mTargetDate").value||isoDateOffset(0);
@@ -1022,31 +1035,34 @@ $("mConfirmSend").onclick=e=>busy(e.target,"جارِ اعتماد الكشف",as
   $("mConfirmDlg").close();
   selectedIds.clear();
   $("mCheckAll").checked=false;
-  toast(`تم إنشاء كشف (${ferry}) بتاريخ ${ddmm} وحفظه بنجاح`,"ok");
+  toast(`تم اعتماد كشف (${ferry}) بتاريخ ${ddmm} بنجاح`,"ok");
   await loadAllData(false);
+  // الانتقال التلقائي إلى تبويب الكشوفات
   document.querySelector('.pill[data-sub="mView"]').click();
 });
 
 // =========================================================================
-// ============ رسم الكشف كصورة مطابقة لشكل الإكسيل بالضبط ================
+// == رسم الكشف كصورة + تصديره كملف Excel مطابق تماماً لقالب الإكسيل المرفق ==
 // =========================================================================
 function renderManifestCanvasImage(dayDDMM, dayManifests){
   const canvas=document.createElement("canvas");
   const ctx=canvas.getContext("2d");
 
+  // الأعمدة مطابقة للقالب المرفق (B إلى K شاملة تاريخ التسجيل)
   const cols=[
     {key:"seq",label:"",w:44},
-    {key:"company",label:"الشركة",w:150},
-    {key:"destination",label:"الوجهة",w:115},
+    {key:"company",label:"الشركة",w:145},
+    {key:"destination",label:"الوجهة",w:110},
     {key:"invoice_number",label:"الفاتورة",w:90},
-    {key:"full_name",label:"الاسم",w:235},
-    {key:"transport_license",label:"ر ن",w:95},
+    {key:"full_name",label:"الاسم",w:225},
+    {key:"transport_license",label:"ر ن",w:105},
     {key:"trailer_license",label:"ر م",w:105},
-    {key:"phone",label:"التليفون",w:145},
-    {key:"cargo",label:"الحمولة",w:175}
+    {key:"phone",label:"التليفون",w:140},
+    {key:"cargo",label:"الحمولة",w:155},
+    {key:"registered_at",label:"تاريخ التسجيل",w:115}
   ];
   const totalW=cols.reduce((a,c)=>a+c.w,0);
-  const rowH=32, titleH=38, headH=34, gapH=22;
+  const rowH=34, titleH=40, headH=36, gapH=24;
 
   let totalH=16;
   dayManifests.forEach(m=>{
@@ -1072,27 +1088,36 @@ function renderManifestCanvasImage(dayDDMM, dayManifests){
   let y=8;
   dayManifests.forEach(m=>{
     ctx.strokeStyle="#000000";
-    ctx.lineWidth=1;
+    ctx.lineWidth=1.2;
 
-    const ferryRectX=colRects[5].x;
-    const ferryRectW=colRects[4].w+colRects[5].w;
-    ctx.fillStyle="#F87171";
-    ctx.fillRect(ferryRectX,y,ferryRectW,titleH);
-    ctx.strokeRect(ferryRectX,y,ferryRectW,titleH);
+    // رسم حدود صف العنوان العلوي كامل العرض
+    colRects.forEach(c=>{
+      ctx.fillStyle="#FFFFFF";
+      ctx.fillRect(c.x,y,c.w,titleH);
+      ctx.strokeRect(c.x,y,c.w,titleH);
+    });
+
+    // اسم العبارة باللون الأحمر الفاتح في خانة الاسم (F1) كما في القالب
+    const ferryCell=colRects[4];
+    ctx.fillStyle="#FF7474";
+    ctx.fillRect(ferryCell.x,y,ferryCell.w,titleH);
+    ctx.strokeRect(ferryCell.x,y,ferryCell.w,titleH);
 
     ctx.fillStyle="#000000";
     ctx.font="bold 17px Cairo, Arial, sans-serif";
     ctx.textAlign="center";
-    ctx.fillText(String(m.ferry_name||""), ferryRectX + ferryRectW/2, y + titleH/2);
+    ctx.fillText(String(m.ferry_name||""), ferryCell.x + ferryCell.w/2, y + titleH/2);
 
+    // اسم المكتب والتاريخ في اليمين (C1)
     ctx.textAlign="right";
     ctx.font="bold 16px Cairo, Arial, sans-serif";
-    ctx.fillText(`العماد للتخليص الجمركي (${dayDDMM})`, totalW - 10, y + titleH/2);
+    ctx.fillText(`العماد للتخليص الجمركي (${dayDDMM})`, colRects[1].x + colRects[1].w - 8, y + titleH/2);
 
     y+=titleH;
 
+    // ترويسة الأعمدة باللون الأحمر الفاتح #FF7474
     colRects.forEach(c=>{
-      ctx.fillStyle=c.key==="seq"?"#D1D5DB":"#F87171";
+      ctx.fillStyle=c.key==="seq"?"#FFFFFF":"#FF7474";
       ctx.fillRect(c.x,y,c.w,headH);
       ctx.strokeRect(c.x,y,c.w,headH);
       ctx.fillStyle="#000000";
@@ -1102,19 +1127,21 @@ function renderManifestCanvasImage(dayDDMM, dayManifests){
     });
     y+=headH;
 
+    // صفوف السائقين
     const items=m.items||[];
     items.forEach((it,idx)=>{
       colRects.forEach(c=>{
-        ctx.fillStyle=c.key==="seq"?"#D1D5DB":"#FFFFFF";
+        ctx.fillStyle="#FFFFFF";
         ctx.fillRect(c.x,y,c.w,rowH);
         ctx.strokeRect(c.x,y,c.w,rowH);
 
         let val="";
         if(c.key==="seq") val=String(idx+1);
+        else if(c.key==="registered_at") val=toDDMM(it.registered_at||"");
         else val=String(it[c.key]??"");
 
-        ctx.fillStyle=c.key==="cargo"?"#DC2626":"#000000";
-        ctx.font="bold 13.5px Cairo, Arial, sans-serif";
+        ctx.fillStyle=c.key==="cargo"?"#FF0000":"#000000";
+        ctx.font="bold 14px Cairo, Arial, sans-serif";
         ctx.textAlign="center";
         ctx.fillText(val, c.x + c.w/2, y + rowH/2, c.w - 8);
       });
@@ -1127,7 +1154,141 @@ function renderManifestCanvasImage(dayDDMM, dayManifests){
   return canvas.toDataURL("image/png");
 }
 
-// فلترة وعرض كشوفات العبارات كصور
+// تصدير ملف Excel (.xlsx) مطابق 100% لقالب تسجيل.xlsx المرفق
+function exportDayManifestsToTemplateExcel(dayDDMM, dayManifests){
+  if(typeof XLSX === "undefined"){
+    toast("مكتبة الإكسيل قيد التحميل، حاول مرة أخرى بعد ثانية","err");
+    return;
+  }
+
+  const wb = XLSX.utils.book_new();
+  const ws = {};
+  ws["!views"] = [{ rightToLeft: true }];
+
+  const borderAll = {
+    top: { style: "thin", color: { rgb: "000000" } },
+    bottom: { style: "thin", color: { rgb: "000000" } },
+    left: { style: "thin", color: { rgb: "000000" } },
+    right: { style: "thin", color: { rgb: "000000" } }
+  };
+
+  const styleTitleOffice = {
+    font: { name: "Arial", sz: 22, bold: true, color: { rgb: "000000" } },
+    alignment: { horizontal: "center", vertical: "center" },
+    border: borderAll
+  };
+
+  const styleFerryCell = {
+    font: { name: "Arial", sz: 24, bold: true, color: { rgb: "000000" } },
+    fill: { fgColor: { rgb: "FF7474" } },
+    alignment: { horizontal: "center", vertical: "center" },
+    border: borderAll
+  };
+
+  const styleHeader = {
+    font: { name: "Arial", sz: 20, bold: true, color: { rgb: "000000" } },
+    fill: { fgColor: { rgb: "FF7474" } },
+    alignment: { horizontal: "center", vertical: "center" },
+    border: borderAll
+  };
+
+  const styleCellDefault = {
+    font: { name: "Arial", sz: 20, bold: true, color: { rgb: "000000" } },
+    alignment: { horizontal: "center", vertical: "center" },
+    border: borderAll
+  };
+
+  const styleCellCargo = {
+    font: { name: "Arial", sz: 20, bold: true, color: { rgb: "FF0000" } },
+    alignment: { horizontal: "center", vertical: "center" },
+    border: borderAll
+  };
+
+  const rowsInfo = [];
+  let r = 0; // 0-indexed (Row 1 in Excel)
+
+  dayManifests.forEach(m => {
+    // صف 1: العماد للتخليص الجمركي في C + اسم العبارة في F بخلفية FF7474
+    rowsInfo[r] = { hpt: 44 };
+    for(let c = 1; c <= 10; c++){ // B(1) إلى K(10)
+      const addr = XLSX.utils.encode_cell({ r, c });
+      let val = "";
+      let st = styleTitleOffice;
+      if(c === 2) val = "العماد للتخليص الجمركي ";
+      if(c === 5){ val = String(m.ferry_name || ""); st = styleFerryCell; }
+      ws[addr] = { v: val, t: "s", s: st };
+    }
+    r++;
+
+    // صف 2: الترويسة من B إلى K
+    rowsInfo[r] = { hpt: 40 };
+    const headers = ["", "الشركة ", "الوجهة", "الفاتورة", "الاسم", "ر ن", "ر م", "التليفون", "الحمولة", "تاريخ التسجيل "];
+    for(let c = 1; c <= 10; c++){
+      const addr = XLSX.utils.encode_cell({ r, c });
+      ws[addr] = {
+        v: headers[c - 1],
+        t: "s",
+        s: c === 1 ? styleCellDefault : styleHeader
+      };
+    }
+    r++;
+
+    // صفوف السائقين
+    const items = m.items || [];
+    items.forEach((it, idx) => {
+      rowsInfo[r] = { hpt: 38 };
+      const vals = [
+        String(idx + 1),
+        String(it.company || ""),
+        String(it.destination || ""),
+        String(it.invoice_number || ""),
+        String(it.full_name || ""),
+        String(it.transport_license || ""),
+        String(it.trailer_license || ""),
+        String(it.phone || ""),
+        String(it.cargo || ""),
+        String(toDDMM(it.registered_at || ""))
+      ];
+      for(let c = 1; c <= 10; c++){
+        const addr = XLSX.utils.encode_cell({ r, c });
+        ws[addr] = {
+          v: vals[c - 1],
+          t: "s",
+          s: c === 9 ? styleCellCargo : styleCellDefault
+        };
+      }
+      r++;
+    });
+
+    // صفين فاصلين بين العبارات
+    rowsInfo[r] = { hpt: 25 }; r++;
+    rowsInfo[r] = { hpt: 25 }; r++;
+  });
+
+  ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(r - 1, 1), c: 10 } });
+  ws["!rows"] = rowsInfo;
+  // عرض الأعمدة مطابق لقالب تسجيل.xlsx
+  ws["!cols"] = [
+    { wch: 6 },   // A
+    { wch: 10 },  // B: م
+    { wch: 32 },  // C: الشركة
+    { wch: 18 },  // D: الوجهة
+    { wch: 16 },  // E: الفاتورة
+    { wch: 42 },  // F: الاسم
+    { wch: 20 },  // G: ر ن
+    { wch: 20 },  // H: ر م
+    { wch: 24 },  // I: التليفون
+    { wch: 30 },  // J: الحمولة
+    { wch: 18 }   // K: تاريخ التسجيل
+  ];
+
+  const safeSheetName = String(dayDDMM || "كشف").replace(/[\\/?*[\]:]/g, "-").slice(0, 31);
+  XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
+  XLSX.writeFile(wb, `كشف_عبارات_${safeSheetName}.xlsx`);
+  toast(`تم تصدير ملف الإكسيل (${safeSheetName}) وفق القالب بنجاح`,"ok");
+}
+
+// فلترة وعرض الكشوفات
 $("mViewDayPills").onclick=e=>{
   const btn=e.target.closest(".day-btn");
   if(!btn)return;
@@ -1144,7 +1305,6 @@ $("mViewDateCustom").onchange=()=>{
   renderManifestsGallery();
 };
 $("mViewFerryFilter").onchange=renderManifestsGallery;
-$("mReloadManifestsBtn").onclick=()=>loadAllData(false);
 
 function renderManifestsGallery(){
   const ferrySel=$("mViewFerryFilter");
@@ -1168,7 +1328,7 @@ function renderManifestsGallery(){
 
   const container=$("mManifestsContainer");
   if(!filtered.length){
-    container.innerHTML=`<div style="text-align:center;padding:28px;color:var(--muted)">لا توجد كشوفات عبارات مسجلة في هذا اليوم</div>`;
+    container.innerHTML=`<div style="text-align:center;padding:28px;color:var(--muted)">لا توجد كشوفات مسجلة في هذا اليوم</div>`;
     return;
   }
 
@@ -1179,6 +1339,8 @@ function renderManifestsGallery(){
     byDay[d].push(m);
   });
 
+  window._dayManifestsMap = byDay;
+
   container.innerHTML=Object.entries(byDay).reverse().map(([dayKey,list])=>{
     const imgUrl=renderManifestCanvasImage(dayKey,list);
     const ferryNames=list.map(x=>x.ferry_name).join(" + ");
@@ -1187,7 +1349,7 @@ function renderManifestsGallery(){
       const mItems=Array.isArray(m.items)?m.items:[];
       const driverChips=mItems.map((it,idx)=>`
         <span class="badge unbooked" style="gap:6px">
-          ${idx+1}. ${esc(it.full_name||"بدون اسم")}
+          ${idx+1}. ${esc(it.full_name||"بدون اسم")} (${esc(it.transport_license||"-")})
           <button type="button" class="danger m-rm-driver" data-mid="${mId}" data-did="${esc(it.id||"")}" data-idx="${idx}" style="padding:1px 7px;font-size:11px;border-radius:999px" title="إزالة السائق من الكشف">✕</button>
         </span>
       `).join(" ");
@@ -1209,6 +1371,7 @@ function renderManifestsGallery(){
             <b>📅 كشف يوم: ${esc(dayKey)}</b> — <span class="badge booked">${esc(ferryNames)}</span>
           </div>
           <div class="row">
+            <button type="button" class="good-btn m-export-xlsx" data-day="${esc(dayKey)}">📥 تصدير Excel (القالب)</button>
             <button type="button" class="ghost m-zoom-btn" data-src="${imgUrl}" data-name="كشف-${esc(dayKey)}.png">🔍 تكبير ومعاينة</button>
             <a href="${imgUrl}" download="كشف-${esc(dayKey)}.png" style="text-decoration:none"><button type="button" class="amber">⬇ تحميل صورة الكشف</button></a>
           </div>
@@ -1221,6 +1384,14 @@ function renderManifestsGallery(){
 }
 
 $("mManifestsContainer").onclick=async e=>{
+  const xlsxBtn=e.target.closest(".m-export-xlsx");
+  if(xlsxBtn){
+    const dKey=xlsxBtn.dataset.day;
+    const list=(window._dayManifestsMap||{})[dKey]||[];
+    exportDayManifestsToTemplateExcel(dKey, list);
+    return;
+  }
+
   const img=e.target.closest(".manifest-sheet-img");
   if(img){openLb(img.src, img.dataset.name||"كشف-عبارة.png");return}
   const zBtn=e.target.closest(".m-zoom-btn");
@@ -1258,7 +1429,7 @@ $("mManifestsContainer").onclick=async e=>{
 };
 
 // =========================================================================
-// =========== البحث عن سواق وكشف تسجيل الأيام (محجوز/غير محجوز) ===========
+// == البحث في السواقين وكشف تسجيل الأيام (مع التعديل والحذف للحوفي والأدمن) ==
 // =========================================================================
 $("dDayPills").onclick=e=>{
   const btn=e.target.closest(".day-btn");
@@ -1278,9 +1449,11 @@ $("dDateCustom").onchange=()=>{
 $("dSearch").oninput=renderDriversLookup;
 $("dCoFilter").onchange=renderDriversLookup;
 $("dBookFilter").onchange=renderDriversLookup;
-$("mReloadDriversTabBtn").onclick=()=>loadAllData(false);
 
 function renderDriversLookup(){
+  const allowEdit = canManageDrivers();
+  $("dActionsTh").classList.toggle("hidden", !allowEdit);
+
   populateCompanySelect($("dCoFilter"));
   const q=$("dSearch").value.trim().toLowerCase();
   const co=$("dCoFilter").value;
@@ -1301,26 +1474,116 @@ function renderDriversLookup(){
     return true;
   });
 
+  const colSpanCount = allowEdit ? 12 : 11;
+
   $("dTableBody").innerHTML=rows.map(r=>{
+    const rid=idOf(r);
     const ferry=String(r.ferry_name||"").trim();
     const badge=ferry
       ? `<span class="badge booked">🚢 ${esc(ferry)}</span>`
       : `<span class="badge unbooked">غير محجوز</span>`;
+
+    // وضع التعديل المباشر في نفس الصف (متاح ليوزر الحوفي والأدمن)
+    if(allowEdit && inlineEditingId === rid){
+      return `<tr class="row-editing">
+        <td><input class="inline-in" id="inl_date_${esc(rid)}" value="${esc(r.created_at)}"></td>
+        <td>${badge}</td>
+        <td>${esc(r.manifest_date||"-")}</td>
+        <td><input class="inline-in" id="inl_co_${esc(rid)}" value="${esc(r.company)}"></td>
+        <td><input class="inline-in" id="inl_dest_${esc(rid)}" value="${esc(r.destination)}"></td>
+        <td><input class="inline-in" id="inl_inv_${esc(rid)}" value="${esc(r.invoice_number)}"></td>
+        <td><input class="inline-in" id="inl_name_${esc(rid)}" value="${esc(r.full_name)}" style="min-width:145px"></td>
+        <td><input class="inline-in" id="inl_rn_${esc(rid)}" value="${esc(r.transport_license)}" style="min-width:105px"></td>
+        <td><input class="inline-in" id="inl_rm_${esc(rid)}" value="${esc(r.trailer_license)}" style="min-width:105px"></td>
+        <td><input class="inline-in" id="inl_ph_${esc(rid)}" value="${esc(r.phone)}" style="min-width:115px;direction:ltr"></td>
+        <td><input class="inline-in" id="inl_cg_${esc(rid)}" value="${esc(r.cargo)}"></td>
+        <td class="no-print">
+          <div class="row" style="flex-wrap:nowrap;gap:5px">
+            <button type="button" class="good-btn d-save-btn" data-id="${esc(rid)}">💾 حفظ</button>
+            <button type="button" class="ghost d-cancel-btn">✖️</button>
+          </div>
+        </td>
+      </tr>`;
+    }
+
+    const actionsTd = allowEdit ? `
+      <td class="no-print">
+        <div class="row" style="flex-wrap:nowrap;gap:5px">
+          <button type="button" class="amber d-edit-btn" data-id="${esc(rid)}" title="تعديل بيانات السائق">✏️ تعديل</button>
+          <button type="button" class="danger d-del-btn" data-id="${esc(rid)}" title="حذف السائق">🗑️ حذف</button>
+        </div>
+      </td>` : "";
+
     return `<tr>
       <td>${esc(toDDMM(r.created_at))}</td>
       <td>${badge}</td>
       <td>${esc(r.manifest_date||"-")}</td>
-      <td>${esc(r.company)}</td>
+      <td><b>${esc(r.company)}</b></td>
       <td>${esc(r.destination)}</td>
       <td>${esc(r.invoice_number)}</td>
       <td><b>${esc(r.full_name)}</b></td>
-      <td>${esc(r.transport_license)}</td>
-      <td>${esc(r.trailer_license)}</td>
-      <td>${esc(r.phone)}</td>
-      <td>${esc(r.cargo)}</td>
+      <td class="cell-plate">${esc(r.transport_license)}</td>
+      <td class="cell-plate">${esc(r.trailer_license)}</td>
+      <td class="cell-phone">${esc(r.phone)}</td>
+      <td class="cell-cargo">${esc(r.cargo)}</td>
+      ${actionsTd}
     </tr>`;
-  }).join("") || `<tr><td colspan="11">لا توجد بيانات مطابقة</td></tr>`;
+  }).join("") || `<tr><td colspan="${colSpanCount}">لا توجد بيانات مطابقة</td></tr>`;
 }
+
+$("dTableBody").onclick=async e=>{
+  if(!canManageDrivers()) return;
+
+  const editBtn=e.target.closest(".d-edit-btn");
+  if(editBtn){
+    inlineEditingId=editBtn.dataset.id;
+    renderDriversLookup();
+    return;
+  }
+
+  const cancelBtn=e.target.closest(".d-cancel-btn");
+  if(cancelBtn){
+    inlineEditingId=null;
+    renderDriversLookup();
+    return;
+  }
+
+  const saveBtn=e.target.closest(".d-save-btn");
+  if(saveBtn){
+    const rid=saveBtn.dataset.id;
+    const updated={
+      created_at: $("inl_date_"+rid).value.trim(),
+      company: $("inl_co_"+rid).value.trim(),
+      destination: $("inl_dest_"+rid).value.trim(),
+      invoice_number: $("inl_inv_"+rid).value.trim(),
+      full_name: $("inl_name_"+rid).value.trim(),
+      transport_license: $("inl_rn_"+rid).value.trim(),
+      trailer_license: $("inl_rm_"+rid).value.trim(),
+      phone: $("inl_ph_"+rid).value.trim(),
+      cargo: $("inl_cg_"+rid).value.trim()
+    };
+    await busy(saveBtn,"حفظ",async()=>{
+      await api({action:"updateRecord",id:rid,record:updated});
+      inlineEditingId=null;
+      toast("تم حفظ التعديل في شيت الدرايف بنجاح","ok");
+      await loadAllData(false);
+    });
+    return;
+  }
+
+  const delBtn=e.target.closest(".d-del-btn");
+  if(delBtn){
+    const rid=delBtn.dataset.id;
+    const rec=records.find(x=>idOf(x)===rid);
+    const nameTxt=rec&&rec.full_name?` (${rec.full_name})`:"";
+    if(!confirm(`هل أنت متأكد من حذف هذا السائق${nameTxt} نهائياً؟`))return;
+    await busy(delBtn,"حذف",async()=>{
+      await api({action:"deleteRecord",id:rid});
+      toast("تم حذف السجل من الشيت بنجاح","ok");
+      await loadAllData(false);
+    });
+  }
+};
 
 // =========================================================================
 // ============================== لوحة الأدمن ==============================
@@ -1349,7 +1612,7 @@ function renderAdmin(animateKpi=false){
   $("thead").innerHTML=`<tr>${FIELDS.map(([,l])=>`<th>${l}</th>`).join("")}<th>العبارة</th><th>بواسطة</th><th></th></tr>`;
   const q=$("q").value.trim().toLowerCase(),co=$("coF").value;
   const rows=records.filter(r=>(!co||(r.company||"بدون شركة")===co)&&(!q||FIELDS.some(([k])=>String(r[k]??"").toLowerCase().includes(q))));
-  $("tbody").innerHTML=rows.map(r=>`<tr>${FIELDS.map(([k])=>`<td>${esc(r[k])}</td>`).join("")}
+  $("tbody").innerHTML=rows.map(r=>`<tr>${FIELDS.map(([k])=>`<td class="${k==="phone"?"cell-phone":(k.includes("license")?"cell-plate":(k==="cargo"?"cell-cargo":""))}">${esc(r[k])}</td>`).join("")}
     <td>${r.ferry_name?`<span class="badge booked">${esc(r.ferry_name)}</span>`:"-"}</td>
     <td>${esc(r.created_by)}</td>
     <td><button class="ghost" data-ed="${esc(idOf(r))}">تعديل</button> <button class="danger" data-del="${esc(idOf(r))}">حذف</button></td></tr>`).join("")
@@ -1392,7 +1655,7 @@ const s=store.get("session");
 show(s?(s.role==="admin"?"admin":(s.role==="owner"?"manifests":"employee")):"login");
 setInterval(()=>{
   const curSess=store.get("session");
-  if(!curSess||document.hidden)return;
+  if(!curSess||document.hidden||inlineEditingId!==null)return;
   if(!$("manifests").classList.contains("hidden")||!$("admin").classList.contains("hidden")){
     loadAllData(false);
   }
