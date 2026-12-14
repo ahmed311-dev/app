@@ -6,7 +6,7 @@
 <title>العماد للتخليص الجمركي | منظومة السائقين وكشوفات العبارات</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2314B8A6'/%3E%3Cstop offset='50%25' stop-color='%230EA5E9'/%3E%3Cstop offset='100%25' stop-color='%238B5CF6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M16 36l4-12h24l4 12H16zm8-16h16v4H24v-4zm-10 20h36l-4 8H18l-4-8z' fill='%23ffffff'/%3E%3Cpath d='M12 50c4 2 8 2 12 0s8-2 12 0 8 2 12 0' stroke='%23FEF3C7' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <style>
 :root{
   --primary:#14B8A6;
@@ -1198,167 +1198,136 @@ function renderManifestCanvasImage(dayDDMM, dayManifests){
   return canvas.toDataURL("image/png");
 }
 
-// تصدير ملف Excel (.xlsx) يفتح من اليمين لليسار RTL مطابق 100% للصورة الأولى بأبعادها وألوانها
-function exportDayManifestsToTemplateExcel(dayDDMM, dayManifests){
-  if(typeof XLSX === "undefined"){
-    toast("مكتبة الإكسيل قيد التحميل، حاول مرة أخرى بعد ثانية","err");
-    return;
-  }
+// تصدير ملف Excel كامل بنفس شكل ملف (تسجيل.xlsx): تسجيل + قالب_كشف + ورقة لكل يوم كشوفات
+const XL_WIDTHS=[7.625,12.125,56,28.625,20.75,73.25,27.125,26,54.125,66.875,28.625,17.625]; // A..L
+const XL_HEADERS=["الشركة ","الوجهة","الفاتورة","الاسم","ر ن","ر م","التليفون","الحمولة","تاريخ التسجيل ","وصل"]; // C..L
+const XL_RED={type:"pattern",pattern:"solid",fgColor:{argb:"FFFF7474"}};
 
-  const wb = XLSX.utils.book_new();
-  wb.Workbook = { Views: [{ RTL: true }] };
+function xlCell(ws,row,col,value,opt={}){
+  const c=ws.getCell(row,col);
+  opt.fitLen={3:20,4:10,5:7,6:28,7:8,8:8,9:17,10:24,11:9}[col]||99;
+  const thin={style:"thin",color:{argb:"FF000000"}};
+  c.value=(value===""||value===undefined||value===null)?null:value;
+  c.font={name:"Arial",size:opt.size||36,bold:true,color:{argb:opt.color||"FF000000"}};
+  c.alignment={horizontal:opt.align||"center",vertical:"middle",shrinkToFit:String(value??"").length>opt.fitLen,readingOrder:"rtl"};
+  c.border={top:thin,bottom:thin,left:thin,right:thin};
+  if(opt.fill)c.fill=XL_RED;
+  if(opt.fmt)c.numFmt=opt.fmt;
+}
 
-  const ws = {};
-  ws["!views"] = [{ rightToLeft: true, showGridLines: true }];
-  ws["!pageSetup"] = {
-    paperSize: 9, // A4
-    orientation: "landscape",
-    fitToPage: true,
-    fitToWidth: 1,
-    fitToHeight: 0
-  };
-  ws["!sheetPr"] = { pageSetUpPr: { fitToPage: true } };
+// أرقام الرخص تتكتب كأرقام زي القالب (إلا لو بتبدأ بصفر أو فيها حروف)
+const xlNum=v=>{const s=String(v??"").trim();return /^[1-9]\d{0,14}$/.test(s)?Number(s):s};
 
-  const borderAll = {
-    top: { style: "thin", color: { rgb: "000000" } },
-    bottom: { style: "thin", color: { rgb: "000000" } },
-    left: { style: "thin", color: { rgb: "000000" } },
-    right: { style: "thin", color: { rgb: "000000" } }
-  };
-
-  const styleTitleOffice = {
-    font: { name: "Arial", sz: 20, bold: true, color: { rgb: "000000" } },
-    alignment: { horizontal: "center", vertical: "center" },
-    border: borderAll
-  };
-
-  const styleFerryCell = {
-    font: { name: "Arial", sz: 22, bold: true, color: { rgb: "000000" } },
-    fill: { patternType: "solid", fgColor: { rgb: "FF7474" } },
-    alignment: { horizontal: "center", vertical: "center" },
-    border: borderAll
-  };
-
-  const styleHeader = {
-    font: { name: "Arial", sz: 18, bold: true, color: { rgb: "000000" } },
-    fill: { patternType: "solid", fgColor: { rgb: "FF7474" } },
-    alignment: { horizontal: "center", vertical: "center" },
-    border: borderAll
-  };
-
-  const styleCellDefault = {
-    font: { name: "Arial", sz: 18, bold: true, color: { rgb: "000000" } },
-    alignment: { horizontal: "center", vertical: "center" },
-    border: borderAll,
-    numFmt: "@"
-  };
-
-  const styleCellCargo = {
-    font: { name: "Arial", sz: 18, bold: true, color: { rgb: "FF0000" } },
-    alignment: { horizontal: "center", vertical: "center" },
-    border: borderAll,
-    numFmt: "@"
-  };
-
-  const rowsInfo = [];
-  const merges = [];
-  let r = 0; // Row 1 in Excel (0-indexed)
-
-  const headers = [
-    "الشركة",
-    "الوجهة",
-    "الفاتورة",
-    "الاسم",
-    "ر ن",
-    "ر م",
-    "التليفون",
-    "الحمولة",
-    "تاريخ التسجيل"
-  ];
-
-  dayManifests.forEach(m => {
-    // الصف 1: اسم المكتب في C (col 2) واسم العبارة في F (col 5) بنفس أبعاد الصورة الأولى
-    rowsInfo[r] = { hpt: 42 };
-    for(let c = 2; c <= 10; c++){ // C(2) إلى K(10)
-      const addr = XLSX.utils.encode_cell({ r, c });
-      let val = "";
-      let st = styleTitleOffice;
-      if(c === 2) val = "العماد للتخليص الجمركي";
-      if(c === 5){
-        val = String(m.ferry_name || "");
-        st = styleFerryCell;
-      }
-      ws[addr] = { v: val, t: "s", s: st, z: "@" };
-    }
-    merges.push({ s: { r, c: 2 }, e: { r, c: 4 } }); // C:E
-    merges.push({ s: { r, c: 5 }, e: { r, c: 7 } }); // F:H
-    r++;
-
-    // الصف 2: عناوين الأعمدة من C (col 2) إلى K (col 10)
-    rowsInfo[r] = { hpt: 38 };
-    headers.forEach((hText, idx) => {
-      const c = idx + 2; // يبدأ من العمود C = 2
-      const addr = XLSX.utils.encode_cell({ r, c });
-      ws[addr] = { v: hText, t: "s", s: styleHeader, z: "@" };
-    });
-    r++;
-
-    // الصفوف من 3 وطالع: بيانات السائقين من C إلى K
-    const items = m.items || [];
-    items.forEach(it => {
-      rowsInfo[r] = { hpt: 36 };
-      const vals = [
-        String(it.company || ""),
-        String(it.destination || ""),
-        String(it.invoice_number || ""),
-        String(it.full_name || ""),
-        String(it.transport_license || ""),
-        String(it.trailer_license || ""),
-        String(it.phone || ""),
-        String(it.cargo || ""),
-        String(it.registered_at ? toDDMM(it.registered_at) : (dayDDMM || ""))
-      ];
-      vals.forEach((val, idx) => {
-        const c = idx + 2; // C=2 .. K=10 (الحمولة عند idx=7 => c=9)
-        const addr = XLSX.utils.encode_cell({ r, c });
-        const isCargo = idx === 7;
-        ws[addr] = {
-          v: val,
-          t: "s",
-          s: isCargo ? styleCellCargo : styleCellDefault,
-          z: "@"
-        };
-      });
-      r++;
-    });
-
-    // صفان فاصلان بين الكشوفات
-    rowsInfo[r] = { hpt: 24 }; r++;
-    rowsInfo[r] = { hpt: 24 }; r++;
+function xlNewSheet(wb,name,hidden){
+  const ws=wb.addWorksheet(name,{
+    views:[{rightToLeft:true,style:"pageBreakPreview",zoomScale:40,zoomScaleNormal:50}],
+    pageSetup:{paperSize:9,orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:0,
+      margins:{left:.7,right:.7,top:.75,bottom:.75,header:.3,footer:.3}}
   });
+  XL_WIDTHS.forEach((w,i)=>ws.getColumn(i+1).width=w);
+  if(hidden)ws.state="hidden";
+  ws.addConditionalFormatting({ref:"B1:B80",rules:[{type:"top10",priority:1,rank:20,bottom:true,
+    style:{font:{color:{argb:"FF9C0006"}},fill:{type:"pattern",pattern:"solid",bgColor:{argb:"FFFFC7CE"}}}}]});
+  return ws;
+}
 
-  ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(r - 1, 2), c: 11 } });
-  ws["!merges"] = merges;
-  ws["!rows"] = rowsInfo;
-  ws["!cols"] = [
-    { wch: 4 },   // A
-    { wch: 6 },   // B
-    { wch: 24 },  // C: الشركة
-    { wch: 16 },  // D: الوجهة
-    { wch: 15 },  // E: الفاتورة
-    { wch: 36 },  // F: الاسم
-    { wch: 16 },  // G: ر ن
-    { wch: 16 },  // H: ر م
-    { wch: 22 },  // I: التليفون
-    { wch: 26 },  // J: الحمولة
-    { wch: 18 },  // K: تاريخ التسجيل
-    { wch: 8 }    // L
-  ];
+function xlTitleRow(ws,row,ferry){
+  ws.getRow(row).height=51;
+  for(let col=2;col<=11;col++){
+    if(col===3) xlCell(ws,row,col,"العماد للتخليص الجمركي ");
+    else if(col===6) xlCell(ws,row,col,ferry,{fill:true});
+    else if(col===9) xlCell(ws,row,col,null,{align:"right",fmt:"d-mmm-yyyy"});
+    else xlCell(ws,row,col,null,{size:(col===2||col===7)?24:36});
+  }
+}
 
-  const safeSheetName = String(dayDDMM || "كشف").replace(/[\\/?*[\]:]/g, "-").slice(0, 31);
-  XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
-  XLSX.writeFile(wb, `كشف_عبارات_${safeSheetName}.xlsx`);
-  toast(`تم تصدير ملف الإكسيل (${safeSheetName}) مطابق للقالب بنجاح`,"ok");
+function xlHeaderRow(ws,row,withExtra=true){
+  ws.getRow(row).height=45;
+  xlCell(ws,row,2,null,{size:24});
+  XL_HEADERS.forEach((h,i)=>{
+    const col=i+3, extra=col>=11;
+    if(extra&&!withExtra) xlCell(ws,row,col,null);
+    else xlCell(ws,row,col,h,{fill:true,size:extra?28:36});
+  });
+}
+
+function xlDataRow(ws,row,seq,d){
+  ws.getRow(row).height=45;
+  const x=d||{};
+  xlCell(ws,row,2,seq,{size:24});
+  xlCell(ws,row,3,x.company);
+  xlCell(ws,row,4,x.destination);
+  xlCell(ws,row,5,x.invoice_number?String(x.invoice_number):null);
+  xlCell(ws,row,6,x.full_name);
+  xlCell(ws,row,7,xlNum(x.transport_license));
+  xlCell(ws,row,8,xlNum(x.trailer_license));
+  xlCell(ws,row,9,x.phone?String(x.phone):null,{fmt:"@"});
+  xlCell(ws,row,10,x.cargo,{color:"FFFF0000",size:28});
+  xlCell(ws,row,11,x.date,{fmt:"@"});
+  xlCell(ws,row,12,null);
+}
+
+function buildFullWorkbook(ExcelLib, allRecords, allManifests){
+  const wb=new ExcelLib.Workbook();
+  wb.views=[{x:0,y:0,width:20000,height:12000,firstSheet:0,activeTab:0,visibility:"visible"}];
+
+  // 1) ورقة تسجيل: كل السائقين المسجلين (الأقدم الأول)
+  const reg=xlNewSheet(wb,"تسجيل");
+  xlTitleRow(reg,1,null);
+  xlHeaderRow(reg,2);
+  const sorted=[...allRecords].sort((a,b)=>normalizeIsoDate(a.created_at).localeCompare(normalizeIsoDate(b.created_at)));
+  const lastReg=Math.max(78,sorted.length+2);
+  for(let row=3;row<=lastReg;row++){
+    const r=sorted[row-3];
+    const seq=(r||row<=24)?row-2:null;
+    xlDataRow(reg,row,seq,r&&{...r,date:toDDMM(r.created_at)});
+  }
+  reg.pageSetup.printArea=`A1:K${Math.max(18,sorted.length+2)}`;
+
+  // 2) ورقة قالب_كشف الفاضية (مخفية زي الملف الأصلي)
+  const tpl=xlNewSheet(wb,"قالب_كشف",true);
+  xlTitleRow(tpl,1,null);
+  xlHeaderRow(tpl,2);
+  for(let row=3;row<=80;row++) xlDataRow(tpl,row,row<=20?row-2:null,null);
+  tpl.pageSetup.printArea="A1:K20";
+
+  // 3) ورقة لكل يوم، وفيها كل عبارات اليوم تحت بعض
+  const byDay=new Map();
+  const key=m=>normalizeIsoDate(m.manifest_iso)||toDDMM(m.manifest_date).split("-").reverse().join("-");
+  [...allManifests].sort((a,b)=>key(a).localeCompare(key(b))).forEach(m=>{
+    const day=(toDDMM(m.manifest_date||m.manifest_iso)||"بدون-تاريخ").replace(/[\\/?*[\]:]/g,"-").slice(0,31);
+    if(!byDay.has(day))byDay.set(day,[]);
+    byDay.get(day).push(m);
+  });
+  byDay.forEach((list,day)=>{
+    const ws=xlNewSheet(wb,day);
+    let row=1,last=1;
+    list.forEach((m,n)=>{
+      xlTitleRow(ws,row,String(m.ferry_name||"")); row++;
+      xlHeaderRow(ws,row,n===0); row++;
+      (m.items||[]).forEach((it,i)=>{
+        const rec=allRecords.find(r=>String(r.id??r.row??r.rowNumber??"")===String(it.id??""));
+        xlDataRow(ws,row,i+1,{...it,date:toDDMM(it.registered_at||(rec&&rec.created_at)||"")});
+        row++;
+      });
+      last=row-1;
+      ws.getRow(row).height=45; ws.getRow(row+1).height=45; row+=2; // صفين فاضيين بين العبارات
+    });
+    ws.pageSetup.printArea=`B1:J${last}`;
+  });
+  return wb;
+}
+
+async function exportFullExcel(){
+  if(typeof ExcelJS==="undefined") throw new Error("مكتبة الإكسيل لسه بتحمل، جرب تاني بعد ثواني");
+  await loadAllData(false); // نجيب أحدث بيانات من الشيت قبل التصدير
+  const buf=await buildFullWorkbook(ExcelJS,records,manifests).xlsx.writeBuffer();
+  const url=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  const a=document.createElement("a");
+  a.href=url; a.download=`تسجيل_${toDDMM(isoDateOffset(0))}.xlsx`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+  toast("تم تصدير ملف الإكسيل بالكامل","ok");
 }
 
 // فلترة وعرض الكشوفات
@@ -1459,9 +1428,7 @@ function renderManifestsGallery(){
 $("mManifestsContainer").onclick=async e=>{
   const xlsxBtn=e.target.closest(".m-export-xlsx");
   if(xlsxBtn){
-    const dKey=xlsxBtn.dataset.day;
-    const list=(window._dayManifestsMap||{})[dKey]||[];
-    exportDayManifestsToTemplateExcel(dKey, list);
+    await busy(xlsxBtn,"جارِ التصدير",exportFullExcel);
     return;
   }
 
