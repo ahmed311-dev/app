@@ -323,7 +323,7 @@ dialog::backdrop{background:rgba(15,23,42,.65);backdrop-filter:blur(4px)}
   <button id="loginBtn" style="width:100%">دخول</button>
 </div></section>
 
-<!-- واجهة الموظف (تفريغ المستندات) -->
+<!-- واجهة تفريغ المستندات (للمكتب والحوفي والأدمن) -->
 <section id="employee" class="hidden view-anim">
   <div class="steps"><span id="s1" class="on">١ رفع المستندات</span><span id="s2">٢ المراجعة والإرسال</span></div>
   <div id="step1" class="card">
@@ -710,9 +710,8 @@ function show(view){
   $("who").classList.toggle("hidden",!badge);
 
   const isAdmin=s&&s.role==="admin";
-  const isOwner=s&&s.role==="owner";
   $("tabAdmin").classList.toggle("hidden",!isAdmin);
-  $("tabUpload").classList.toggle("hidden",isOwner);
+  $("tabUpload").classList.remove("hidden"); // متاح للحوفي والمكتب والأدمن
 
   document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
 
