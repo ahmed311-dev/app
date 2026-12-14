@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://script.google.com https://*.googleusercontent.com; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>العماد للتخليص الجمركي | منظومة السائقين وكشوفات العبارات</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2314B8A6'/%3E%3Cstop offset='50%25' stop-color='%230EA5E9'/%3E%3Cstop offset='100%25' stop-color='%238B5CF6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M16 36l4-12h24l4 12H16zm8-16h16v4H24v-4zm-10 20h36l-4 8H18l-4-8z' fill='%23ffffff'/%3E%3Cpath d='M12 50c4 2 8 2 12 0s8-2 12 0 8 2 12 0' stroke='%23FEF3C7' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" integrity="sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz" crossorigin="anonymous"></script>
 <style>
 :root{
   --primary:#14B8A6;
@@ -630,7 +632,6 @@ dialog::backdrop{background:rgba(15,23,42,.65);backdrop-filter:blur(4px)}
 <script>
 // ====== رابط Google Apps Script ======
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbySlymLuERhd6VvR3B3fSSWb9S_ADh1mYzqTzJAUN9WoXhPQL2FslKLDpgl5dz2hj6z/exec";
-const MANIFEST_PASSCODE = "369369";
 const LOCK_TIMEOUT_MS = 5 * 60 * 1000;
 
 const FIELDS = [
@@ -652,10 +653,16 @@ async function api(body){
     method:"POST",
     cache:"no-store",
     headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:JSON.stringify(body)
+    body:JSON.stringify({...body,token:(store.get("session")||{}).token})
   });
   if(!r.ok) throw new Error("الخادم رد بخطأ "+r.status);
   const d = await r.json();
+  if(d.code==="AUTH"){ // التصريح انتهى: نرجع لصفحة الدخول
+    localStorage.removeItem("session");
+    records=[];manifests=[];
+    lockManifestBuilder(true);
+    show("login");
+  }
   if(d.success===false||d.ok===false||d.error) throw new Error(d.message||d.error||"فشل الطلب");
   return d;
 }
@@ -674,7 +681,7 @@ async function busy(btn,label,fn){
   try{await fn()}catch(e){toast(e.message,"err")}finally{btn.disabled=false;btn.innerHTML=old}
 }
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function canManageDrivers(){
   const s=store.get("session");
@@ -787,7 +794,7 @@ $("loginBtn").onclick=e=>busy(e.target,"جارِ الدخول",async()=>{
   const u=d.user||d;
   const rawRole=String(u.role||"").trim().toLowerCase();
   const role=(rawRole==="admin"||rawRole==="owner")?rawRole:"employee";
-  const s={username:u.username||username,role};
+  const s={username:u.username||username,role,token:d.token};
   store.set("session",s);
   $("lp").value="";
   show(role==="admin"?"admin":(role==="owner"?"manifests":"employee"));
@@ -873,7 +880,7 @@ $("s2").onclick=()=>{if($("fields").innerHTML)goStep(2);else toast("حلّل ا�
 const idOf=r=>String(r.id??r.row??r.rowNumber??"");
 const isToday=r=>normalizeIsoDate(r.created_at||r.timestamp||r.date)===isoDateOffset(0);
 
-// القفل والباسورد 369369
+// قفل الكشوفات (الباسورد بيتراجع في السيرفر)
 function resetLockTimer(){
   clearTimeout(mLockTimer);
   const s=store.get("session");
@@ -900,18 +907,15 @@ function updateLockUI(){
     resetLockTimer();
   }
 }
-$("mUnlockBtn").onclick=()=>{
+$("mUnlockBtn").onclick=()=>busy($("mUnlockBtn"),"جارِ التحقق",async()=>{
   const val=$("mPassIn").value.trim();
-  if(val!==MANIFEST_PASSCODE){
-    toast("كلمة مرور الكشف غير صحيحة","err");
-    $("mPassIn").focus();
-    return;
-  }
+  if(!val)throw new Error("اكتب كلمة مرور الكشف");
+  await api({action:"checkPasscode",passcode:val});
   mUnlocked=true;mPassUsed=val;$("mPassIn").value="";
   updateLockUI();
   renderManifestBuilder();
   toast("تم فتح إنشاء كشوفات العبارات","ok");
-};
+});
 $("mPassIn").onkeydown=e=>{if(e.key==="Enter")$("mUnlockBtn").click()};
 $("mLockNowBtn").onclick=()=>lockManifestBuilder(false);
 ["click","keydown"].forEach(ev=>document.addEventListener(ev,()=>{if(mUnlocked)resetLockTimer()}));
@@ -1077,7 +1081,7 @@ $("mConfirmSend").onclick=e=>busy(e.target,"جارِ الاعتماد",async()=>
 
   await api({
     action:"createManifest",
-    passcode: mPassUsed || MANIFEST_PASSCODE,
+    passcode: mPassUsed,
     role: s.role || "employee",
     created_by: s.username || "",
     ferry_name: ferry,
@@ -1408,6 +1412,13 @@ function renderManifestsGallery(){
   }).join("");
 }
 
+// حذف/تعديل الكشوفات بقى محتاج باسورد الكشوفات (السيرفر بيتحقق، والأدمن معفي)
+function needManifestPass(){
+  const s=store.get("session");
+  if((s&&s.role==="admin")||mUnlocked)return true;
+  toast("افتح قفل إنشاء الكشوفات الأول (باسورد الكشوفات) عشان تحذف أو تعدّل كشف","err");
+  return false;
+}
 $("mManifestsContainer").onclick=async e=>{
   const xlsxBtn=e.target.closest(".m-export-xlsx");
   if(xlsxBtn){
@@ -1425,8 +1436,9 @@ $("mManifestsContainer").onclick=async e=>{
     const mid=delBtn.dataset.mid;
     const ferry=delBtn.dataset.ferry||"";
     if(!confirm(`هل تريد حذف كشف عبارة (${ferry}) بالكامل؟`))return;
+    if(!needManifestPass())return;
     await busy(delBtn,"جارِ الحذف",async()=>{
-      await api({action:"deleteManifest",manifest_id:mid});
+      await api({action:"deleteManifest",manifest_id:mid,passcode:mPassUsed});
       toast("تم حذف الكشف وتحديث الصفحة","ok");
       await loadAllData(false);
     });
@@ -1438,10 +1450,11 @@ $("mManifestsContainer").onclick=async e=>{
     const mid=rmBtn.dataset.mid;
     const did=rmBtn.dataset.did;
     const idx=Number(rmBtn.dataset.idx);
+    if(!needManifestPass())return;
     if(!confirm("هل تريد إزالة هذا السائق من الكشف؟"))return;
     rmBtn.disabled=true;
     try{
-      await api({action:"removeDriverFromManifest",manifest_id:mid,driver_id:did,item_index:idx});
+      await api({action:"removeDriverFromManifest",manifest_id:mid,driver_id:did,item_index:idx,passcode:mPassUsed});
       toast("تمت إزالة السائق وتحديث الكشف","ok");
       await loadAllData(false);
     }catch(err){
@@ -1647,7 +1660,8 @@ async function handleDriversActionClick(e){
       cargo: $(p+"cg_"+rid).value.trim()
     };
     await busy(saveBtn,"جارِ الحفظ",async()=>{
-      await api({action:"updateRecord",id:rid,record:updated});
+      const oldRec=records.find(x=>idOf(x)===rid);
+      await api({action:"updateRecord",id:rid,record:updated,expect_name:oldRec?oldRec.full_name:undefined});
       inlineEditingId=null;
       toast("تم حفظ التعديل في شيت الدرايف بنجاح","ok");
       await loadAllData(false);
@@ -1662,7 +1676,7 @@ async function handleDriversActionClick(e){
     const nameTxt=rec&&rec.full_name?` (${rec.full_name})`:"";
     if(!confirm(`هل أنت متأكد من حذف هذا السائق${nameTxt} نهائياً؟`))return;
     await busy(delBtn,"جارِ الحذف",async()=>{
-      await api({action:"deleteRecord",id:rid});
+      await api({action:"deleteRecord",id:rid,expect_name:rec?rec.full_name:undefined});
       toast("تم حذف السجل من الشيت بنجاح","ok");
       await loadAllData(false);
     });
@@ -1707,12 +1721,12 @@ function renderAdmin(animateKpi=false){
 $("q").oninput=()=>renderAdmin(false);$("coF").onchange=()=>renderAdmin(false);$("reloadBtn").onclick=()=>loadAllData(true);
 $("tbody").onclick=async e=>{const ed=e.target.dataset.ed,del=e.target.dataset.del;
   if(ed!==undefined){editing=records.find(r=>idOf(r)===ed);$("editFields").innerHTML=fieldsHTML("e_",editing);$("editDlg").showModal()}
-  if(del!==undefined&&confirm("هل تريد حذف هذا السجل نهائياً؟"))busy(e.target,"",async()=>{await api({action:"deleteRecord",id:del});toast("تم حذف السجل","ok");loadAllData(false)})};
+  if(del!==undefined&&confirm("هل تريد حذف هذا السجل نهائياً؟"))busy(e.target,"",async()=>{const dr=records.find(r=>idOf(r)===del);await api({action:"deleteRecord",id:del,expect_name:dr?dr.full_name:undefined});toast("تم حذف السجل","ok");loadAllData(false)})};
 $("editCancel").onclick=()=>$("editDlg").close();
 $("editSave").onclick=e=>busy(e.target,"جارِ الحفظ",async()=>{
   const record={};FIELDS.forEach(([k])=>record[k]=$("e_"+k).value.trim());
   record.created_at=$("e_created_at").value||normalizeIsoDate(editing.created_at)||isoDateOffset(0);
-  await api({action:"updateRecord",id:idOf(editing),record});$("editDlg").close();toast("تم حفظ التعديل","ok");loadAllData(false)});
+  await api({action:"updateRecord",id:idOf(editing),record,expect_name:editing.full_name});$("editDlg").close();toast("تم حفظ التعديل","ok");loadAllData(false)});
 
 // ---------- معاينة الصورة الكبيرة ----------
 const lb=$("lb"),lbImg=$("lbImg"),lbDown=$("lbDown");let z=1,rot=0,tx=0,ty=0,dragging=null;
@@ -1737,6 +1751,7 @@ $("thumbs").addEventListener("click",e=>{if(e.target.tagName==="IMG")openLb(e.ta
 $("preview").onclick=e=>{if(e.target.tagName==="IMG")openLb(e.target.src)};
 
 // ---------- البداية ----------
+if(store.get("session")&&!store.get("session").token)localStorage.removeItem("session"); // جلسة قديمة من غير تصريح
 const s=store.get("session");
 show(s?(s.role==="admin"?"admin":(s.role==="owner"?"manifests":"employee")):"login");
 setInterval(()=>{
