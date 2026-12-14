@@ -1198,7 +1198,7 @@ function renderManifestCanvasImage(dayDDMM, dayManifests){
   return canvas.toDataURL("image/png");
 }
 
-// تصدير ملف Excel كامل بنفس شكل ملف (تسجيل.xlsx): تسجيل + قالب_كشف + ورقة لكل يوم كشوفات
+// تصدير كشف اليوم كملف Excel مستقل بنفس شكل ورقة اليوم في (تسجيل.xlsx)
 const XL_WIDTHS=[7.625,12.125,56,28.625,20.75,73.25,27.125,26,54.125,66.875,28.625,17.625]; // A..L
 const XL_HEADERS=["الشركة ","الوجهة","الفاتورة","الاسم","ر ن","ر م","التليفون","الحمولة","تاريخ التسجيل ","وصل"]; // C..L
 const XL_RED={type:"pattern",pattern:"solid",fgColor:{argb:"FFFF7474"}};
@@ -1271,27 +1271,7 @@ function buildFullWorkbook(ExcelLib, allRecords, allManifests){
   const wb=new ExcelLib.Workbook();
   wb.views=[{x:0,y:0,width:20000,height:12000,firstSheet:0,activeTab:0,visibility:"visible"}];
 
-  // 1) ورقة تسجيل: كل السائقين المسجلين (الأقدم الأول)
-  const reg=xlNewSheet(wb,"تسجيل");
-  xlTitleRow(reg,1,null);
-  xlHeaderRow(reg,2);
-  const sorted=[...allRecords].sort((a,b)=>normalizeIsoDate(a.created_at).localeCompare(normalizeIsoDate(b.created_at)));
-  const lastReg=Math.max(78,sorted.length+2);
-  for(let row=3;row<=lastReg;row++){
-    const r=sorted[row-3];
-    const seq=(r||row<=24)?row-2:null;
-    xlDataRow(reg,row,seq,r&&{...r,date:toDDMM(r.created_at)});
-  }
-  reg.pageSetup.printArea=`A1:K${Math.max(18,sorted.length+2)}`;
-
-  // 2) ورقة قالب_كشف الفاضية (مخفية زي الملف الأصلي)
-  const tpl=xlNewSheet(wb,"قالب_كشف",true);
-  xlTitleRow(tpl,1,null);
-  xlHeaderRow(tpl,2);
-  for(let row=3;row<=80;row++) xlDataRow(tpl,row,row<=20?row-2:null,null);
-  tpl.pageSetup.printArea="A1:K20";
-
-  // 3) ورقة لكل يوم، وفيها كل عبارات اليوم تحت بعض
+  // ورقة اليوم، وفيها كل عبارات اليوم تحت بعض
   const byDay=new Map();
   const key=m=>normalizeIsoDate(m.manifest_iso)||toDDMM(m.manifest_date).split("-").reverse().join("-");
   [...allManifests].sort((a,b)=>key(a).localeCompare(key(b))).forEach(m=>{
@@ -1318,16 +1298,16 @@ function buildFullWorkbook(ExcelLib, allRecords, allManifests){
   return wb;
 }
 
-async function exportFullExcel(){
+async function exportDayExcel(dayKey){
   if(typeof ExcelJS==="undefined") throw new Error("مكتبة الإكسيل لسه بتحمل، جرب تاني بعد ثواني");
   await loadAllData(false); // نجيب أحدث بيانات من الشيت قبل التصدير
-  const buf=await buildFullWorkbook(ExcelJS,records,manifests).xlsx.writeBuffer();
+  const buf=await buildFullWorkbook(ExcelJS,records,manifests.filter(m=>(toDDMM(m.manifest_date)||"بدون-تاريخ")===dayKey)).xlsx.writeBuffer();
   const url=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
   const a=document.createElement("a");
-  a.href=url; a.download=`تسجيل_${toDDMM(isoDateOffset(0))}.xlsx`;
+  a.href=url; a.download=`كشف_${dayKey}.xlsx`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),10000);
-  toast("تم تصدير ملف الإكسيل بالكامل","ok");
+  toast("تم تصدير كشف اليوم","ok");
 }
 
 // فلترة وعرض الكشوفات
@@ -1428,7 +1408,7 @@ function renderManifestsGallery(){
 $("mManifestsContainer").onclick=async e=>{
   const xlsxBtn=e.target.closest(".m-export-xlsx");
   if(xlsxBtn){
-    await busy(xlsxBtn,"جارِ التصدير",exportFullExcel);
+    await busy(xlsxBtn,"جارِ التصدير",()=>exportDayExcel(xlsxBtn.dataset.day));
     return;
   }
 
