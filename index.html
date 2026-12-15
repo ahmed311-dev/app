@@ -583,8 +583,15 @@ dialog::backdrop{background:rgba(15,23,42,.65);backdrop-filter:blur(4px)}
   </div>
   <label>سائقو الكشف الحاليين (✕ لإزالة سائق)</label>
   <div class="chips" id="mEdCurrent" style="margin-bottom:14px"></div>
-  <label>إضافة سائقين للكشف (غير المحجوزين)</label>
+  <label>إضافة / نقل سائقين للكشف (المحجوزين على كشوف تانية بيظهروا برضو وهيتنقلوا)</label>
   <input id="mEdSearch" placeholder="ابحث بالاسم، الشركة، الفاتورة، الرخصة…" style="margin-bottom:8px">
+  <div class="row" style="margin-bottom:8px">
+    <div style="flex:1;min-width:130px"><label for="mEdFrom">تسجيل من تاريخ</label><input type="date" id="mEdFrom"></div>
+    <div style="flex:1;min-width:130px"><label for="mEdTo">إلى تاريخ</label><input type="date" id="mEdTo"></div>
+    <div style="flex:1;min-width:130px"><label for="mEdBk">الحالة</label>
+      <select id="mEdBk"><option value="">الكل</option><option value="unbooked">غير محجوز</option><option value="booked">محجوز على كشف</option></select></div>
+    <button type="button" class="ghost" id="mEdReset" style="align-self:flex-end">↺ مسح</button>
+  </div>
   <div class="tbl" style="max-height:230px;overflow:auto;margin-bottom:14px"><table><tbody id="mEdPool"></tbody></table></div>
   <div class="row" style="justify-content:flex-end">
     <button class="ghost" id="mEdCancel">إلغاء</button>
@@ -882,10 +889,13 @@ async function prepDocFile(f){
 }
 
 // حقول المراجعة: الأساسية فقط. extra=true يضيف المؤسسة وتاريخ الوصول (للتعديل فقط)
-function fieldsHTML(prefix,data={},extra=false){
+function fieldsHTML(prefix,data={},extra=false,instOnly=false){
   const dateVal = normalizeIsoDate(data.created_at) || isoDateOffset(0);
   const dateInput = `<div><label for="${prefix}created_at">تاريخ التسجيل</label><input id="${prefix}created_at" type="date" value="${esc(dateVal)}"></div>`;
   let h=dateInput + FIELDS.map(([k,l])=>`<div><label for="${prefix}${k}">${l}</label><input id="${prefix}${k}" value="${esc(data[k])}"></div>`).join("");
+  if(instOnly){
+    h+=`<div><label for="${prefix}institution">المؤسسة</label><input id="${prefix}institution" value="${esc(data.institution)}"></div>`;
+  }
   if(extra){
     h+=`<div><label for="${prefix}institution">المؤسسة</label><input id="${prefix}institution" value="${esc(data.institution)}"></div>`;
     h+=`<div><label for="${prefix}arrival_date">تاريخ الوصول</label><input id="${prefix}arrival_date" type="date" value="${esc(normalizeIsoDate(data.arrival_date))}"></div>`;
@@ -896,12 +906,13 @@ $("extractBtn").onclick=e=>busy(e.target,"جارِ قراءة المستندات
   const payload=await Promise.all(files.map(async f=>({name:f.file.name,mimeType:f.file.type,base64Data:await toB64(f.file)})));
   const d=await api({action:"extractFiles",files:payload});
   const data=d.data||d.record||d.fields||d;
-  $("fields").innerHTML=fieldsHTML("f_",data);
+  $("fields").innerHTML=fieldsHTML("f_",data,false,true);
   $("preview").innerHTML=files.map(f=>f.file.type==="application/pdf"?`<iframe src="${f.url}" title="${esc(f.file.name)}"></iframe>`:`<img src="${f.url}" alt="${esc(f.file.name)}">`).join("");
   goStep(2);
   toast("تم التحليل — راجع البيانات","ok")});
 $("saveBtn").onclick=e=>busy(e.target,"جارِ الإرسال",async()=>{
   const record={};FIELDS.forEach(([k])=>record[k]=$("f_"+k).value.trim());
+  record.institution=$("f_institution").value.trim();
   record.created_at=$("f_created_at").value||isoDateOffset(0);
   record.created_by=(store.get("session")||{}).username||"";
   const res=await api({action:"createRecord",record});
@@ -1170,7 +1181,7 @@ $("mPreviewSendBtn").onclick=()=>{
     <div><b>🚢 العبارة:</b> ${esc(ferry)}</div>
     <div><b>📅 تاريخ الكشف:</b> ${esc(ddmm)} (${esc(targetIso)})</div>
     <div><b>👥 عدد السائقين المختارين:</b> ${chosen.length} سائق</div>
-    ${alreadyBooked.length?`<div style="color:var(--bad);font-weight:700;margin-top:6px">⚠️ تنبيه: يوجد ${alreadyBooked.length} سائق محجوز مسبقاً على عبارة أخرى.</div>`:""}
+    ${alreadyBooked.length?`<div style="color:var(--bad);font-weight:700;margin-top:6px">⚠️ تنبيه: يوجد ${alreadyBooked.length} سائق محجوز مسبقاً على كشف تاني، وهيتنقلوا لهذا الكشف.</div>`:""}
     <div style="margin-top:8px;max-height:180px;overflow:auto;border-top:1px solid var(--line);padding-top:8px">
       ${chosen.map((r,i)=>`<div>${i+1}. <b>${esc(r.company||"-")}</b> — ${esc(r.full_name)} | تليفون: <b>${esc(r.phone||"-")}</b></div>`).join("")}
     </div>
@@ -1537,10 +1548,10 @@ function renderManifestsGallery(){
 function openManifestEdit(mid){
   const m=manifests.find(x=>String(x.manifest_id)===String(mid));
   if(!m)return;
-  mEd={id:m.manifest_id,items:(m.items||[]).map(x=>({...x})),removed:new Set()};
+  mEd={id:m.manifest_id,items:(m.items||[]).map(x=>({...x})),origIds:new Set((m.items||[]).map(x=>String(x.id)))};
   setFerry("mEdFerrySel","mEdFerryCustom",m.ferry_name);
   $("mEdDate").value=normalizeIsoDate(m.manifest_iso)||normalizeIsoDate(m.manifest_date)||isoDateOffset(0);
-  $("mEdSearch").value="";
+  $("mEdSearch").value="";$("mEdFrom").value="";$("mEdTo").value="";$("mEdBk").value="";
   renderMEd();
   $("mEdDlg").showModal();
 }
@@ -1551,31 +1562,41 @@ function renderMEd(){
       <button type="button" class="danger" data-rm="${i}" style="padding:1px 7px;font-size:11px;border-radius:999px">✕</button>
     </span>`).join(" ")||`<span style="color:var(--muted)">لا يوجد سائقون في الكشف</span>`;
   const q=$("mEdSearch").value.trim().toLowerCase();
+  const from=$("mEdFrom").value,to=$("mEdTo").value,bk=$("mEdBk").value;
   const inIds=new Set(mEd.items.map(x=>String(x.id)));
   const pool=records.filter(r=>{
     const rid=idOf(r);
     if(inIds.has(rid))return false;
-    if(String(r.ferry_name||"").trim()&&!mEd.removed.has(rid))return false;
+    const booked=Boolean(String(r.ferry_name||"").trim());
+    if(bk==="booked"&&!booked)return false;
+    if(bk==="unbooked"&&booked)return false;
+    if(from||to){
+      const iso=normalizeIsoDate(r.created_at);
+      if(!iso||(from&&iso<from)||(to&&iso>to))return false;
+    }
     if(q){
-      const hay=[...FIELDS.map(([k])=>r[k])].map(v=>String(v??"").toLowerCase()).join(" ");
+      const hay=[...FIELDS.map(([k])=>r[k]),r.ferry_name].map(v=>String(v??"").toLowerCase()).join(" ");
       if(!hay.includes(q))return false;
     }
     return true;
-  }).slice(0,150);
-  $("mEdPool").innerHTML=pool.map(r=>`<tr>
+  }).slice(0,200);
+  $("mEdPool").innerHTML=pool.map(r=>{
+    const ferry=String(r.ferry_name||"").trim();
+    const st=ferry?`<span class="badge booked">🚢 ${esc(ferry)} ${esc(r.manifest_date||"")}</span>`:`<span class="badge unbooked">غير محجوز</span>`;
+    return `<tr>
     <td><b>${esc(r.company||"-")}</b></td>
     <td><b>${esc(r.full_name)}</b></td>
     <td>${esc(r.destination)}</td>
     <td class="cell-plate">${esc(r.transport_license)}</td>
     <td>${esc(toDDMM(r.created_at))}</td>
-    <td><button type="button" class="good-btn" data-add="${esc(idOf(r))}">➕ إضافة</button></td>
-  </tr>`).join("")||`<tr><td>لا يوجد سائقون غير محجوزين مطابقون</td></tr>`;
+    <td>${st}</td>
+    <td><button type="button" class="${ferry?"amber":"good-btn"}" data-add="${esc(idOf(r))}">${ferry?"↔ نقل":"➕ إضافة"}</button></td>
+  </tr>`;}).join("")||`<tr><td>لا يوجد سائقون مطابقون</td></tr>`;
 }
 $("mEdCurrent").onclick=e=>{
   const b=e.target.closest("[data-rm]");
   if(!b||!mEd)return;
-  const [it]=mEd.items.splice(Number(b.dataset.rm),1);
-  if(it)mEd.removed.add(String(it.id));
+  mEd.items.splice(Number(b.dataset.rm),1);
   renderMEd();
 };
 $("mEdPool").onclick=e=>{
@@ -1584,10 +1605,11 @@ $("mEdPool").onclick=e=>{
   const r=records.find(x=>idOf(x)===b.dataset.add);
   if(!r)return;
   mEd.items.push(itemFromRecord(r,mEd.items.length));
-  mEd.removed.delete(idOf(r));
   renderMEd();
 };
 $("mEdSearch").oninput=renderMEd;
+["mEdFrom","mEdTo","mEdBk"].forEach(id=>$(id).onchange=renderMEd);
+$("mEdReset").onclick=()=>{["mEdSearch","mEdFrom","mEdTo","mEdBk"].forEach(id=>$(id).value="");renderMEd()};
 $("mEdCancel").onclick=()=>{$("mEdDlg").close();mEd=null};
 $("mEdSave").onclick=e=>busy(e.target,"جارِ الحفظ",async()=>{
   if(!mEd)return;
@@ -1595,6 +1617,8 @@ $("mEdSave").onclick=e=>busy(e.target,"جارِ الحفظ",async()=>{
   if(!ferry)throw new Error("اختر أو اكتب اسم العبارة (أو اختر بدون اسم)");
   if(!mEd.items.length)throw new Error("الكشف لازم يفضل فيه سائق واحد على الأقل (أو احذف الكشف)");
   const iso=$("mEdDate").value||isoDateOffset(0);
+  const moving=mEd.items.filter(it=>!mEd.origIds.has(String(it.id))&&String((records.find(r=>idOf(r)===String(it.id))||{}).ferry_name||"").trim());
+  if(moving.length&&!confirm(`هتنقل ${moving.length} سائق من كشوف تانية لهذا الكشف (وهيتشالوا من كشوفهم القديمة). متأكد؟`))return;
   await api({
     action:"updateManifest",
     manifest_id:mEd.id,
